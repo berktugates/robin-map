@@ -16,7 +16,7 @@ A **benchmark** of `tsl::robin_map` against other hash maps may be found [here](
 - Support for heterogeneous lookups allowing the usage of `find` with a type different than `Key` (e.g. if you have a map that uses `std::unique_ptr<foo>` as key, you can use a `foo*` or a `std::uintptr_t` as key parameter to `find` without constructing a `std::unique_ptr<foo>`, see [example](#heterogeneous-lookups)).
 - No need to reserve any sentinel value from the keys.
 - Possibility to store the hash value alongside the stored key-value for faster rehash and lookup if the hash or the key equal functions are expensive to compute. Note that hash may be stored even if not asked explicitly when the library can detect that it will have no impact on the size of the structure in memory due to alignment. See the [StoreHash](https://tessil.github.io/robin-map/classtsl_1_1robin__map.html#details) template parameter for details.
-- If the hash is known before a lookup, it is possible to pass it as parameter to speed-up the lookup (see `precalculated_hash` parameter in [API](https://tessil.github.io/robin-map/classtsl_1_1robin__map.html#a35021b11aabb61820236692a54b3a0f8)).
+- A precalculated hash can be supplied to lookup overloads and `insert_with_hash` on both maps and sets, or to `try_emplace_with_hash` and `insert_or_assign_with_hash` on maps. The hash must equal the result of the container's `hash_function()` for that key.
 - Support for efficient serialization and deserialization (see [example](#serialization) and the `serialize/deserialize` methods in the [API](https://tessil.github.io/robin-map/classtsl_1_1robin__map.html) for details).
 - The library can be used with exceptions disabled (through `-fno-exceptions` option on Clang and GCC, without an `/EH` option on MSVC or simply by defining `TSL_NO_EXCEPTIONS`). `std::terminate` is used in replacement of the `throw` instruction when exceptions are disabled.
 - API closely similar to `std::unordered_map` and `std::unordered_set`.
@@ -150,6 +150,10 @@ int main() {
     if(map.find("a", precalculated_hash) != map.end()) {
         std::cout << "Found \"a\" with hash " << precalculated_hash << "." << std::endl;
     }
+
+    const std::string new_key = "f";
+    const std::size_t new_hash = map.hash_function()(new_key);
+    map.insert_with_hash(new_hash, {new_key, 6});
     
     
     /*
